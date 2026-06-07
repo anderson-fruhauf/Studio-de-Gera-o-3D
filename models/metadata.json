@@ -1,0 +1,48 @@
+[
+  {
+    "id": "7b208f01-c5c5-4b1d-84af-25f1554749f4",
+    "title": "Barquinho com Pescador",
+    "type": "image_to_model",
+    "source_file": "fisherman_boat.jpg",
+    "model_file": "fisherman_boat.glb",
+    "created_at": "2026-06-06T18:06:00Z"
+  },
+  {
+    "id": "185e2d31-640a-4b08-93d0-8e7bbd21f3a1",
+    "title": "yaris",
+    "type": "text_to_model",
+    "source_file": null,
+    "model_file": "185e2d31-640a-4b08-93d0-8e7bbd21f3a1.glb",
+    "created_at": "2026-06-06T21:33:49.850724Z"
+  },
+  {
+    "id": "b3b2fca4-edc5-4213-ba37-0f9879d5a543",
+    "title": "pescador",
+    "type": "multiview_to_model",
+    "source_file": "b3b2fca4-edc5-4213-ba37-0f9879d5a543_source.png",
+    "model_file": "b3b2fca4-edc5-4213-ba37-0f9879d5a543.glb",
+    "created_at": "2026-06-06T21:52:44.044080Z"
+  },
+  {
+    "id": "29828bef-ac2e-44b7-823d-375ad2566a9a",
+    "original_model_id": "b3b2fca4-edc5-4213-ba37-0f9879d5a543",
+    "animation_prompt": "andar, arremessar...",
+    "title": "pescador - andar, aremessar com sua vara de pesca, puxar um peixe",
+    "type": "animated_model",
+    "source_file": "29828bef-ac2e-44b7-823d-375ad2566a9a_source.png",
+    "model_file": "29828bef-ac2e-44b7-823d-375ad2566a9a.glb",
+    "created_at": "2026-06-06T21:58:28.999493Z",
+    "is_animated": true
+  },
+  {
+    "id": "281af69a-ff85-40d3-9fa1-64704c25101a",
+    "original_model_id": "b3b2fca4-edc5-4213-ba37-0f9879d5a543",
+    "animation_prompt": "lancar vara",
+    "title": "pescador - lancar com sua vara de pesca",
+    "type": "animated_model",
+    "source_file": "281af69a-ff85-40d3-9fa1-64704c25101a_source.png",
+    "model_file": "281af69a-ff85-40d3-9fa1-64704c25101a.glb",
+    "created_at": "2026-06-06T22:02:36.373284Z",
+    "is_animated": true
+  }
+]

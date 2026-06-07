@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador 3D AI - Studio</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Google Model Viewer -->
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #080c14;
+            --panel-bg: rgba(13, 20, 35, 0.7);
+            --card-bg: rgba(20, 30, 55, 0.45);
+            --card-hover-bg: rgba(29, 43, 76, 0.6);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(255, 255, 255, 0.15);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --accent-primary: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.45);
+            --accent-gradient: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            --font-main: 'Outfit', sans-serif;
+            --success-color: #10b981;
+            --error-color: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            position: relative;
+        }
+
+        /* Ambient colored background glows */
+        .ambient-glow-1 {
+            position: absolute;
+            width: 700px;
+            height: 700px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.12) 0%, rgba(0, 0, 0, 0) 70%);
+            top: -200px;
+            right: -100px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .ambient-glow-2 {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.08) 0%, rgba(0, 0, 0, 0) 70%);
+            bottom: -150px;
+            left: -150px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* App Layout */
+        .app-container {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            position: relative;
+        }
+
+        /* Left Control Panel (Sidebar) */
+        .sidebar {
+            width: 440px;
+            height: 100%;
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 30px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        /* Header / Logo */
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        .logo-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: var(--accent-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
+        }
+
+        .logo-icon svg {
+            width: 20px;
+            height: 20px;
+            fill: white;
+        }
+
+        .logo-title {
+            font-size: 22px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        /* Tabs Container */
+        .tabs {
+            display: flex;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            padding: 4px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            font-family: var(--font-main);
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: transparent;
+            border: none;
+            border-radius: 9px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            color: var(--text-primary);
+            background: var(--card-hover-bg);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Form Controls */
+        .form-section {
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .form-section.active {
+            display: flex;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        input[type="text"], textarea {
+            font-family: var(--font-main);
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            color: var(--text-primary);
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        input[type="text"]:focus, textarea:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        textarea {
+            height: 100px;
+            resize: none;
+        }
+
+        /* Image Drag & Drop */
+        .upload-container {
+            border: 2px dashed var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            cursor: pointer;
+            background: rgba(0, 0, 0, 0.15);
+            transition: all 0.2s ease;
+            position: relative;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .upload-container:hover, .upload-container.dragover {
+            border-color: var(--accent-primary);
+            background: rgba(59, 130, 246, 0.04);
+        }
+
+        .upload-icon {
+            font-size: 24px;
+            color: var(--text-secondary);
+        }
+
+        .upload-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .upload-text span {
+            color: var(--accent-primary);
+            font-weight: 600;
+        }
+
+        #imagePreviewContainer {
+            display: none;
+            width: 100%;
+            height: 120px;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #imagePreview {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .remove-img-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        /* Action Buttons */
+        .btn-generate {
+            font-family: var(--font-main);
+            background: var(--accent-gradient);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 14px;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 14px 0 rgba(59, 130, 246, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-generate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px 0 rgba(59, 130, 246, 0.5);
+        }
+
+        .btn-generate:active {
+            transform: translateY(0);
+        }
+
+        /* Active Generation / Progress Card */
+        .progress-card {
+            display: none;
+            background: rgba(59, 130, 246, 0.08);
+            border: 1px solid rgba(59, 130, 246, 0.25);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 20px;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.1);
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .progress-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .progress-status {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: 40px;
+            letter-spacing: 0.5px;
+            background: rgba(59, 130, 246, 0.2);
+            color: #93c5fd;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 10%;
+            background: var(--accent-gradient);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Model Library / List Section */
+        .library-section {
+            margin-top: 36px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            flex-grow: 1;
+        }
+
+        .library-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 8px;
+        }
+
+        .library-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+            max-height: 400px;
+        }
+
+        /* Model Card Item */
+        .model-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .model-card:hover {
+            background: var(--card-hover-bg);
+            border-color: var(--border-hover);
+            transform: translateX(4px);
+        }
+
+        .model-card.active {
+            background: rgba(59, 130, 246, 0.12);
+            border-color: rgba(59, 130, 246, 0.35);
+            box-shadow: 0 0 12px rgba(59, 130, 246, 0.15);
+        }
+
+        .card-thumbnail {
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            background-size: cover;
+            background-position: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: var(--text-secondary);
+        }
+
+        .card-details {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .card-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .card-meta {
+            font-size: 11px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .badge-type {
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.06);
+            color: #d1d5db;
+        }
+
+        .badge-type.text-type {
+            background: rgba(99, 102, 241, 0.15);
+            color: #c7d2fe;
+        }
+
+        .badge-type.image-type {
+            background: rgba(16, 185, 129, 0.15);
+            color: #a7f3d0;
+        }
+
+        /* Right Viewer Pane */
+        .viewer-container {
+            flex-grow: 1;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        model-viewer {
+            width: 100%;
+            height: 100%;
+            background-color: transparent;
+            --poster-color: transparent;
+            z-index: 1;
+        }
+
+        /* 3D Viewer Details Overlay */
+        .viewer-overlay {
+            position: absolute;
+            top: 24px;
+            left: 24px;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .model-tag {
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid var(--border-color);
+            border-radius: 30px;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .model-tag-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success-color);
+            box-shadow: 0 0 8px var(--success-color);
+        }
+
+        .model-tag-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Viewer Controls */
+        .viewer-controls {
+            position: absolute;
+            bottom: 24px;
+            right: 24px;
+            display: flex;
+            gap: 12px;
+            z-index: 2;
+        }
+
+        .btn-ctrl {
+            background: rgba(13, 20, 35, 0.8);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid var(--border-color);
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-primary);
+        }
+
+        .btn-ctrl:hover {
+            background: var(--card-hover-bg);
+            border-color: var(--border-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-ctrl svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        /* Loading Spinner for viewer load */
+        .viewer-loading {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 5;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .viewer-loading.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(59, 130, 246, 0.1);
+            border-radius: 50%;
+            border-top-color: var(--accent-color);
+            animation: spin 1s linear infinite;
+            margin-bottom: 12px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        /* No Selection / Empty State */
+        .empty-state {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 16px;
+            z-index: 1;
+            background: var(--bg-color);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            color: var(--text-secondary);
+            opacity: 0.3;
+        }
+
+        .empty-state-text {
+            font-size: 15px;
+            color: var(--text-secondary);
+            text-align: center;
+            max-width: 280px;
+            line-height: 1.5;
+        }
+
+        /* Custom alert message popup */
+        .toast {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 12px;
+            padding: 12px 20px;
+            color: #fca5a5;
+            font-size: 13px;
+            font-weight: 500;
+            z-index: 100;
+            backdrop-filter: blur(8px);
+            display: none;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Scrollbar styles */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Multiview Styles */
+        .multiview-slot {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .multiview-slot:hover .upload-container {
+            border-color: var(--accent-primary);
+            background: rgba(59, 130, 246, 0.04);
+        }
+        .multiview-slot .upload-text span {
+            color: var(--accent-primary);
+        }
+
+        /* Animation Panel Style */
+        .animation-panel {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            width: 320px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+            z-index: 10;
+            display: none;
+            flex-direction: column;
+            gap: 14px;
+            animation: slideIn 0.2s ease;
+        }
+        
+        .animation-panel-title {
+            font-size: 15px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #a5b4fc 0%, #3b82f6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .animation-warning {
+            font-size: 11px;
+            color: #fca5a5;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            border-radius: 8px;
+            padding: 10px;
+            line-height: 1.4;
+        }
+
+        .badge-type.animated-type {
+            background: rgba(236, 72, 153, 0.15);
+            color: #fbcfe8;
+        }
+
+        /* Hide elements helper */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Active Model Card styling */
+        .active-model-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 16px;
+            margin-top: 24px;
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .active-model-card label {
+            font-size: 11px;
+            color: #93c5fd;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .active-model-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .active-model-thumbnail {
+            width: 48px;
+            height: 48px;
+            border-radius: 8px;
+            background-size: cover;
+            background-position: center;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 18px;
+            color: var(--text-secondary);
+        }
+
+        .active-model-details {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+            flex-grow: 1;
+        }
+
+        .active-model-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .active-model-meta {
+            font-size: 11px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .active-model-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .btn-action {
+            flex: 1;
+            font-family: var(--font-main);
+            font-size: 13px;
+            font-weight: 600;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-decoration: none;
+            border: none;
+        }
+
+        .btn-action.primary {
+            background: var(--accent-gradient);
+            color: white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+        }
+
+        .btn-action.primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.35);
+        }
+
+        .btn-action.secondary {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-action.secondary:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: var(--border-hover);
+        }
+
+        /* Animation panel button styling */
+        .animation-panel button {
+            font-family: var(--font-main);
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .animation-panel button.primary {
+            background: var(--accent-gradient);
+            color: white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
+            flex-grow: 1;
+        }
+
+        .animation-panel button.primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+        }
+
+        .animation-panel button.secondary {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .animation-panel button.secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Animation pill styling */
+        .animation-pill {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 5px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            max-width: 160px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .animation-pill:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-primary);
+            border-color: var(--border-hover);
+        }
+
+        .animation-pill.active {
+            background: var(--accent-gradient);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient-glow-1"></div>
+    <div class="ambient-glow-2"></div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="errorToast"></div>
+
+    <div class="app-container">
+        
+        <!-- Sidebar Controls -->
+        <aside class="sidebar">
+            <div class="logo-container">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 2L2 22h20L12 2zm0 3.99L19.53 19H4.47L12 5.99zM11 11v4h2v-4h-2zm0-4v2h2V7h-2z"/>
+                    </svg>
+                </div>
+                <div class="logo-title">Gerador 3D Studio</div>
+            </div>
+
+            <!-- Creation Tabs -->
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('text')">Texto para 3D</button>
+                <button class="tab-btn" onclick="switchTab('image')">Imagem para 3D</button>
+                <button class="tab-btn" onclick="switchTab('multiview')">Multiview para 3D</button>
+            </div>
+
+            <!-- Text to 3D Form -->
+            <form id="textForm" class="form-section active" onsubmit="handleGenerate(event, 'text')">
+                <div class="form-group">
+                    <label for="textTitle">Nome do Modelo</label>
+                    <input type="text" id="textTitle" placeholder="Ex: Pescador Sorridente" required>
+                </div>
+                <div class="form-group">
+                    <label for="textPrompt">Prompt de Texto (em Inglês)</label>
+                    <textarea id="textPrompt" placeholder="Descreva o modelo 3D que você quer criar em detalhes (ex: 'A realistic old fisherman with a straw hat, smiling...')" required></textarea>
+                </div>
+                <button type="submit" class="btn-generate">
+                    <span>Criar Modelo 3D</span>
+                </button>
+            </form>
+
+            <!-- Image to 3D Form -->
+            <form id="imageForm" class="form-section" onsubmit="handleGenerate(event, 'image')">
+                <div class="form-group">
+                    <label for="imageTitle">Nome do Modelo</label>
+                    <input type="text" id="imageTitle" placeholder="Ex: Barco de Pesca Antigo" required>
+                </div>
+                <div class="form-group">
+                    <label>Imagem de Referência</label>
+                    <input type="file" id="imageFileInput" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
+                    <div class="upload-container" id="dropzone" onclick="document.getElementById('imageFileInput').click()">
+                        <div class="upload-icon">📷</div>
+                        <div class="upload-text">Arraste a imagem aqui ou <span>procure</span></div>
+                    </div>
+                    <div id="imagePreviewContainer">
+                        <span class="remove-img-btn" onclick="removeSelectedImage(event)">✕</span>
+                        <img id="imagePreview" src="" alt="Selected Preview">
+                    </div>
+                </div>
+                <button type="submit" class="btn-generate">
+                    <span>Criar de Imagem</span>
+                </button>
+            </form>
+
+            <!-- Multiview to 3D Form -->
+            <form id="multiviewForm" class="form-section" onsubmit="handleGenerate(event, 'multiview')">
+                <div class="form-group">
+                    <label for="multiviewTitle">Nome do Modelo</label>
+                    <input type="text" id="multiviewTitle" placeholder="Ex: Cadeira Multiview" required>
+                </div>
+                <div class="form-group">
+                    <label>Imagens (Frente * + mín. 1 lateral)</label>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        
+                        <!-- Front slot -->
+                        <div class="multiview-slot" onclick="document.getElementById('file_front').click()">
+                            <input type="file" id="file_front" accept="image/*" class="hidden" onchange="handleMultiviewSelect(event, 'front')">
+                            <div class="upload-container" id="dropzone_front" style="padding: 10px; min-height: 70px;">
+                                <div class="upload-text" style="font-size: 11px;">Frente <span>*</span></div>
+                            </div>
+                            <div id="preview_front_container" style="display: none; height: 70px; width: 100%; position: relative; border-radius: 8px; overflow: hidden;">
+                                <span class="remove-img-btn" onclick="removeMultiviewImage(event, 'front')" style="width: 18px; height: 18px; font-size: 9px; top: 4px; right: 4px;">✕</span>
+                                <img id="preview_front" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                            </div>
+                        </div>
+
+                        <!-- Back slot -->
+                        <div class="multiview-slot" onclick="document.getElementById('file_back').click()">
+                            <input type="file" id="file_back" accept="image/*" class="hidden" onchange="handleMultiviewSelect(event, 'back')">
+                            <div class="upload-container" id="dropzone_back" style="padding: 10px; min-height: 70px;">
+                                <div class="upload-text" style="font-size: 11px;">Costas</div>
+                            </div>
+                            <div id="preview_back_container" style="display: none; height: 70px; width: 100%; position: relative; border-radius: 8px; overflow: hidden;">
+                                <span class="remove-img-btn" onclick="removeMultiviewImage(event, 'back')" style="width: 18px; height: 18px; font-size: 9px; top: 4px; right: 4px;">✕</span>
+                                <img id="preview_back" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                            </div>
+                        </div>
+
+                        <!-- Left slot -->
+                        <div class="multiview-slot" onclick="document.getElementById('file_left').click()">
+                            <input type="file" id="file_left" accept="image/*" class="hidden" onchange="handleMultiviewSelect(event, 'left')">
+                            <div class="upload-container" id="dropzone_left" style="padding: 10px; min-height: 70px;">
+                                <div class="upload-text" style="font-size: 11px;">Esquerda</div>
+                            </div>
+                            <div id="preview_left_container" style="display: none; height: 70px; width: 100%; position: relative; border-radius: 8px; overflow: hidden;">
+                                <span class="remove-img-btn" onclick="removeMultiviewImage(event, 'left')" style="width: 18px; height: 18px; font-size: 9px; top: 4px; right: 4px;">✕</span>
+                                <img id="preview_left" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                            </div>
+                        </div>
+
+                        <!-- Right slot -->
+                        <div class="multiview-slot" onclick="document.getElementById('file_right').click()">
+                            <input type="file" id="file_right" accept="image/*" class="hidden" onchange="handleMultiviewSelect(event, 'right')">
+                            <div class="upload-container" id="dropzone_right" style="padding: 10px; min-height: 70px;">
+                                <div class="upload-text" style="font-size: 11px;">Direita</div>
+                            </div>
+                            <div id="preview_right_container" style="display: none; height: 70px; width: 100%; position: relative; border-radius: 8px; overflow: hidden;">
+                                <span class="remove-img-btn" onclick="removeMultiviewImage(event, 'right')" style="width: 18px; height: 18px; font-size: 9px; top: 4px; right: 4px;">✕</span>
+                                <img id="preview_right" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+                <button type="submit" class="btn-generate">
+                    <span>Criar de Multiview</span>
+                </button>
+            </form>
+
+            <!-- Generation Progress -->
+            <div class="progress-card" id="progressCard">
+                <div class="progress-header">
+                    <span class="progress-title" id="progressModelTitle">Iniciando geração...</span>
+                    <span class="progress-status" id="progressStatusBadge">Enviando</span>
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+                <div class="progress-text" id="progressDetail">Sua imagem está sendo carregada na Tripo API.</div>
+            </div>
+
+            <!-- Active Model Info & Actions -->
+            <div class="active-model-card" id="activeModelCard">
+                <label>Modelo Selecionado</label>
+                <div class="active-model-info">
+                    <div class="active-model-thumbnail" id="activeModelThumbnail"></div>
+                    <div class="active-model-details">
+                        <div class="active-model-name" id="activeModelName"></div>
+                        <div class="active-model-meta" id="activeModelMeta"></div>
+                    </div>
+                </div>
+                <div id="activeModelAnimationsContainer" style="display: none; flex-direction: column; gap: 6px; margin-top: 8px;">
+                    <label style="font-size: 10px; color: var(--text-secondary); letter-spacing: 0.5px;">Variações / Animações:</label>
+                    <div id="activeModelAnimationsList" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+                </div>
+                <div class="active-model-actions">
+                    <button class="btn-action primary" id="activeModelAnimateBtn">
+                        <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor;">
+                            <path d="M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l.89-4.25 2.1 1.96c.37.36.88.58 1.44.58.5 0 .96-.18 1.32-.48l3.62-3.11c.42-.36.6-.93.44-1.46-.17-.56-.69-.94-1.28-.94H14.5l-.26-1.33 1.94-1.09c.39-.22.65-.6.69-1.04.05-.44-.12-.87-.45-1.16L13.1 7.28c-.4-.36-.93-.45-1.41-.24L7.54 8.7c-.55.25-.9.79-.9 1.39v2.54c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-1.74l1.62-.73L10.05 16l-3.8 2.22c-.44.26-.67.75-.59 1.25.07.5.43.91.93.99.1.02.19.02.29.02.4 0 .78-.16 1.05-.44L11.75 18l3.12 3.12c.28.28.66.44 1.06.44.83 0 1.5-.67 1.5-1.5 0-.4-.16-.78-.44-1.06l-3.3-3.3-1.63-1.63z"/>
+                        </svg>
+                        <span>Animar Modelo</span>
+                    </button>
+                    <a class="btn-action secondary" id="activeModelDownloadBtn" download>
+                        <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor;">
+                            <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/>
+                        </svg>
+                        <span>Baixar GLB</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Library Section -->
+            <div class="library-section">
+                <div class="library-title">Seus Modelos</div>
+                <div class="library-list" id="libraryList">
+                    <!-- Cards will be populated here -->
+                </div>
+            </div>
+        </aside>
+
+        <!-- Right 3D Canvas / Viewer -->
+        <main class="viewer-container">
+            <!-- Loading Indicator -->
+            <div class="viewer-loading" id="viewerLoading">
+                <div class="spinner"></div>
+                <div class="loading-text">Carregando Modelo 3D...</div>
+            </div>
+
+            <!-- Empty State -->
+            <div class="empty-state" id="viewerEmptyState">
+                <div class="empty-state-icon">🧊</div>
+                <div class="empty-state-text">Selecione um modelo da biblioteca ou crie um novo para visualizá-lo em 3D.</div>
+            </div>
+
+            <!-- 3D Viewer Element -->
+            <model-viewer 
+                id="viewer"
+                alt="Visualizador de Modelo 3D" 
+                camera-controls 
+                auto-rotate 
+                autoplay
+                shadow-intensity="1.5" 
+                exposure="1.0">
+            </model-viewer>
+
+            <!-- Floating Animation Panel -->
+            <div class="animation-panel" id="animationPanel">
+                <div class="animation-panel-title">Animar Personagem 3D</div>
+                <div class="animation-warning">
+                    ⚠️ <strong>Lembrete:</strong> Para melhores resultados, o modelo original deve ser um humanoide ou bípede (com braços e pernas separados).
+                </div>
+                <div class="animation-warning" style="margin-top: 0; background: rgba(59, 130, 246, 0.1); border-color: rgba(59, 130, 246, 0.25); color: #93c5fd;">
+                    💡 <strong>Como descrever:</strong> Informe detalhadamente a ação que a animação deve fazer. A IA mapeia para comportamentos como <strong>caminhar</strong> (walk), <strong>correr</strong> (run), <strong>pular</strong> (jump) ou <strong>cair</strong> (fall). A descrição do movimento é <strong>obrigatória</strong>.
+                </div>
+                <div class="form-group">
+                    <label for="animPrompt">O que a animação deve fazer?</label>
+                    <input type="text" id="animPrompt" placeholder="Ex: caminhar, correr, pular..." required style="padding: 10px; font-size: 13px;">
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button class="primary" id="btnSubmitAnim" style="padding: 10px; font-size: 13px;">Criar Animação</button>
+                    <button class="secondary" id="btnCancelAnim" style="padding: 10px; font-size: 13px; flex: 0 0 80px;">Fechar</button>
+                </div>
+            </div>
+
+            <!-- Viewer Details Overlay -->
+            <div class="viewer-overlay hidden" id="viewerOverlay">
+                <div class="model-tag">
+                    <div class="model-tag-dot"></div>
+                    <div class="model-tag-name" id="overlayModelName">Barquinho com Pescador</div>
+                </div>
+            </div>
+
+            <!-- Controls overlay -->
+            <div class="viewer-controls hidden" id="viewerControls">
+                <!-- Animate Button -->
+                <button class="btn-ctrl" id="ctrlAnimate" title="Animar Modelo">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l.89-4.25 2.1 1.96c.37.36.88.58 1.44.58.5 0 .96-.18 1.32-.48l3.62-3.11c.42-.36.6-.93.44-1.46-.17-.56-.69-.94-1.28-.94H14.5l-.26-1.33 1.94-1.09c.39-.22.65-.6.69-1.04.05-.44-.12-.87-.45-1.16L13.1 7.28c-.4-.36-.93-.45-1.41-.24L7.54 8.7c-.55.25-.9.79-.9 1.39v2.54c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-1.74l1.62-.73L10.05 16l-3.8 2.22c-.44.26-.67.75-.59 1.25.07.5.43.91.93.99.1.02.19.02.29.02.4 0 .78-.16 1.05-.44L11.75 18l3.12 3.12c.28.28.66.44 1.06.44.83 0 1.5-.67 1.5-1.5 0-.4-.16-.78-.44-1.06l-3.3-3.3-1.63-1.63z"/>
+                    </svg>
+                </button>
+                <!-- Auto Rotate Toggle -->
+                <button class="btn-ctrl" id="ctrlRotate" title="Alternar Rotação">
+                    <svg viewBox="0 0 24 24" id="rotateIcon">
+                        <!-- Pause Icon -->
+                        <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                    </svg>
+                </button>
+                <!-- Reset View Button -->
+                <button class="btn-ctrl" id="ctrlReset" title="Resetar Câmera">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+                    </svg>
+                </button>
+                <!-- Download Button -->
+                <a class="btn-ctrl" id="ctrlDownload" download title="Baixar GLB" style="text-decoration: none;">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/>
+                    </svg>
+                </a>
+            </div>
+        </main>
+
+    </div>
+
+    <script>
+        let selectedFile = null;
+        let activeTaskId = null;
+        let pollingInterval = null;
+        let activeModel = null;
+        let allModels = [];
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            loadLibrary();
+            setupDragAndDrop();
+            setupViewerListeners();
+        });
+
+        // Show toast alert
+        function showToast(message, isError = true) {
+            const toast = document.getElementById('errorToast');
+            toast.textContent = message;
+            toast.style.background = isError ? 'rgba(239, 68, 68, 0.15)' : 'rgba(16, 185, 129, 0.15)';
+            toast.style.borderColor = isError ? 'rgba(239, 68, 68, 0.3)' : 'rgba(16, 185, 129, 0.3)';
+            toast.style.color = isError ? '#fca5a5' : '#a7f3d0';
+            toast.style.display = 'block';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 5000);
+        }
+
+        // Tab Switching Logic
+        function switchTab(type) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.form-section').forEach(form => form.classList.remove('active'));
+            
+            if (type === 'text') {
+                document.querySelector('.tab-btn:nth-child(1)').classList.add('active');
+                document.getElementById('textForm').classList.add('active');
+            } else if (type === 'image') {
+                document.querySelector('.tab-btn:nth-child(2)').classList.add('active');
+                document.getElementById('imageForm').classList.add('active');
+            } else if (type === 'multiview') {
+                document.querySelector('.tab-btn:nth-child(3)').classList.add('active');
+                document.getElementById('multiviewForm').classList.add('active');
+            }
+        }
+
+        // Multiview Files State
+        let multiviewFiles = {
+            front: null,
+            back: null,
+            left: null,
+            right: null
+        };
+
+        function handleMultiviewSelect(e, side) {
+            const files = e.target.files;
+            if (files.length > 0) {
+                const file = files[0];
+                if (!file.type.startsWith('image/')) {
+                    showToast("Por favor, selecione um arquivo de imagem válido.");
+                    return;
+                }
+                multiviewFiles[side] = file;
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onloadend = () => {
+                    document.getElementById(`preview_${side}`).src = reader.result;
+                    document.getElementById(`dropzone_${side}`).style.display = 'none';
+                    document.getElementById(`preview_${side}_container`).style.display = 'block';
+                };
+            }
+        }
+
+        function removeMultiviewImage(e, side) {
+            e.stopPropagation();
+            multiviewFiles[side] = null;
+            document.getElementById(`file_${side}`).value = '';
+            document.getElementById(`preview_${side}`).src = '';
+            document.getElementById(`preview_${side}_container`).style.display = 'none';
+            document.getElementById(`dropzone_${side}`).style.display = 'flex';
+        }
+
+        // Drag & Drop Handlers
+        function setupDragAndDrop() {
+            const dropzone = document.getElementById('dropzone');
+            
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropzone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    dropzone.classList.add('dragover');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropzone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    dropzone.classList.remove('dragover');
+                }, false);
+            });
+
+            dropzone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                if (files.length > 0) {
+                    processImageFile(files[0]);
+                }
+            });
+        }
+
+        function handleFileSelect(e) {
+            const files = e.target.files;
+            if (files.length > 0) {
+                processImageFile(files[0]);
+            }
+        }
+
+        function processImageFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showToast("Por favor, selecione um arquivo de imagem válido.");
+                return;
+            }
+            selectedFile = file;
+            
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onloadend = () => {
+                document.getElementById('imagePreview').src = reader.result;
+                document.getElementById('dropzone').style.display = 'none';
+                document.getElementById('imagePreviewContainer').style.display = 'block';
+            };
+        }
+
+        function removeSelectedImage(e) {
+            e.stopPropagation();
+            selectedFile = null;
+            document.getElementById('imageFileInput').value = '';
+            document.getElementById('imagePreview').src = '';
+            document.getElementById('imagePreviewContainer').style.display = 'none';
+            document.getElementById('dropzone').style.display = 'flex';
+        }
+
+        // Fetch and Render Model Library List
+        async function loadLibrary(selectId = null) {
+            try {
+                const response = await fetch('/api/models');
+                const models = await response.json();
+                allModels = models; // Save globally
+                
+                const list = document.getElementById('libraryList');
+                list.innerHTML = '';
+                
+                // Filter out animations (variations) from the main list
+                const mainModels = models.filter(m => !m.original_model_id);
+                
+                if (mainModels.length === 0) {
+                    list.innerHTML = '<div style="font-size:12px; color:var(--text-secondary); text-align:center; padding: 20px;">Nenhum modelo gerado ainda.</div>';
+                    return;
+                }
+
+                mainModels.forEach(model => {
+                    const card = document.createElement('div');
+                    card.className = 'model-card';
+                    card.dataset.id = model.id;
+                    
+                    if (selectId && model.id === selectId) {
+                        card.classList.add('active');
+                    }
+                    
+                    // Thumbnail
+                    let thumbnailHtml = '🧊';
+                    if (model.source_file) {
+                        thumbnailHtml = '';
+                        card.innerHTML = `
+                            <div class="card-thumbnail" style="background-image: url('/models/${model.source_file}')"></div>
+                        `;
+                    } else {
+                        card.innerHTML = `
+                            <div class="card-thumbnail">🧊</div>
+                        `;
+                    }
+
+                    let badgeClass = 'text-type';
+                    let badgeText = 'Texto';
+                    if (model.type === 'image_to_model') {
+                        badgeClass = 'image-type';
+                        badgeText = 'Imagem';
+                    } else if (model.type === 'multiview_to_model') {
+                        badgeClass = 'image-type';
+                        badgeText = 'Multiview';
+                    }
+
+                    card.innerHTML += `
+                        <div class="card-details">
+                            <div class="card-name">${escapeHtml(model.title)}</div>
+                            <div class="card-meta">
+                                <span class="badge-type ${badgeClass}">${badgeText}</span>
+                                <span>${formatDate(model.created_at)}</span>
+                            </div>
+                        </div>
+                    `;
+
+                    card.addEventListener('click', () => selectModel(model));
+                    list.appendChild(card);
+                });
+
+                // Default auto select first model if none was specified
+                if (!selectId && mainModels.length > 0) {
+                    selectModel(mainModels[0]);
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Erro ao carregar a biblioteca de modelos.");
+            }
+        }
+
+        // Handle Select Model to Render in 3D Viewer
+        function selectModel(model) {
+            const viewer = document.getElementById('viewer');
+            const emptyState = document.getElementById('viewerEmptyState');
+            const loading = document.getElementById('viewerLoading');
+            const overlay = document.getElementById('viewerOverlay');
+            const controls = document.getElementById('viewerControls');
+
+            // If this model is already active and fully loaded, just return
+            const targetSrc = `${window.location.origin}/models/${model.model_file}`;
+            if (viewer.src === targetSrc && !loading.classList.contains('active') && !viewer.classList.contains('hidden')) {
+                document.querySelectorAll('.model-card').forEach(c => c.classList.remove('active'));
+                const activeCard = document.querySelector(`.model-card[data-id="${model.id}"]`);
+                if (activeCard) activeCard.classList.add('active');
+                return;
+            }
+
+            activeModel = model;
+
+            // Toggle animate button based on whether model is already animated
+            const ctrlAnimate = document.getElementById('ctrlAnimate');
+            if (model.type === 'animated_model' || model.is_animated) {
+                ctrlAnimate.style.display = 'none';
+            } else {
+                ctrlAnimate.style.display = 'flex';
+            }
+
+            document.querySelectorAll('.model-card').forEach(c => c.classList.remove('active'));
+            const activeCard = document.querySelector(`.model-card[data-id="${model.id}"]`);
+            if (activeCard) activeCard.classList.add('active');
+
+            // Update Active Model Card in Sidebar
+            const activeModelCard = document.getElementById('activeModelCard');
+            const activeThumb = document.getElementById('activeModelThumbnail');
+            const activeTitle = document.getElementById('activeModelName');
+            const activeMeta = document.getElementById('activeModelMeta');
+            const activeAnimateBtn = document.getElementById('activeModelAnimateBtn');
+            const activeDownloadBtn = document.getElementById('activeModelDownloadBtn');
+
+            activeModelCard.style.display = 'flex';
+            activeTitle.textContent = model.title;
+            activeDownloadBtn.href = `/models/${model.model_file}`;
+
+            if (model.source_file) {
+                activeThumb.innerHTML = '';
+                activeThumb.style.backgroundImage = `url('/models/${model.source_file}')`;
+            } else {
+                activeThumb.innerHTML = '🧊';
+                activeThumb.style.backgroundImage = 'none';
+            }
+
+            let badgeClass = 'text-type';
+            let badgeText = 'Texto';
+            if (model.type === 'image_to_model') {
+                badgeClass = 'image-type';
+                badgeText = 'Imagem';
+            } else if (model.type === 'multiview_to_model') {
+                badgeClass = 'image-type';
+                badgeText = 'Multiview';
+            } else if (model.type === 'animated_model' || model.is_animated) {
+                badgeClass = 'animated-type';
+                badgeText = 'Animado';
+            }
+
+            activeMeta.innerHTML = `
+                <span class="badge-type ${badgeClass}">${badgeText}</span>
+                <span>${formatDate(model.created_at)}</span>
+            `;
+
+            if (model.type === 'animated_model' || model.is_animated) {
+                activeAnimateBtn.style.display = 'none';
+            } else {
+                activeAnimateBtn.style.display = 'flex';
+            }
+
+            // Render variations/animations list
+            const animContainer = document.getElementById('activeModelAnimationsContainer');
+            const animList = document.getElementById('activeModelAnimationsList');
+            
+            // Find all models whose original_model_id is this model's ID
+            const animations = allModels.filter(m => m.original_model_id === model.id);
+            
+            if (animations.length > 0) {
+                animContainer.style.display = 'flex';
+                animList.innerHTML = '';
+                
+                // Add base/original pill
+                const basePill = document.createElement('button');
+                basePill.className = 'animation-pill active';
+                basePill.textContent = 'Base';
+                basePill.title = 'Modelo Base original';
+                basePill.onclick = () => {
+                    document.querySelectorAll('.animation-pill').forEach(p => p.classList.remove('active'));
+                    basePill.classList.add('active');
+                    
+                    // Switch viewer target
+                    loading.classList.add('active');
+                    viewer.src = `/models/${model.model_file}`;
+                    document.getElementById('overlayModelName').textContent = model.title;
+                    document.getElementById('ctrlDownload').href = `/models/${model.model_file}`;
+                    activeDownloadBtn.href = `/models/${model.model_file}`;
+                };
+                animList.appendChild(basePill);
+                
+                // Add animation pills
+                animations.forEach(anim => {
+                    const pill = document.createElement('button');
+                    pill.className = 'animation-pill';
+                    pill.textContent = anim.animation_prompt || anim.title.split(' - ')[1] || 'Animação';
+                    pill.title = anim.title;
+                    pill.onclick = () => {
+                        document.querySelectorAll('.animation-pill').forEach(p => p.classList.remove('active'));
+                        pill.classList.add('active');
+                        
+                        // Switch viewer target
+                        loading.classList.add('active');
+                        viewer.src = `/models/${anim.model_file}`;
+                        document.getElementById('overlayModelName').textContent = anim.title;
+                        document.getElementById('ctrlDownload').href = `/models/${anim.model_file}`;
+                        activeDownloadBtn.href = `/models/${anim.model_file}`;
+                    };
+                    animList.appendChild(pill);
+                });
+            } else {
+                animContainer.style.display = 'none';
+                animList.innerHTML = '';
+            }
+
+            // Hide empty state and show loader
+            emptyState.classList.add('hidden');
+            loading.classList.add('active');
+            viewer.classList.remove('hidden');
+            overlay.classList.add('hidden');
+            controls.classList.add('hidden');
+
+            // Close animation panel if open
+            document.getElementById('animationPanel').style.display = 'none';
+
+            // Load new model
+            viewer.src = `/models/${model.model_file}`;
+            document.getElementById('overlayModelName').textContent = model.title;
+            document.getElementById('ctrlDownload').href = `/models/${model.model_file}`;
+        }
+
+        // Set up viewer load event listeners
+        function setupViewerListeners() {
+            const viewer = document.getElementById('viewer');
+            const loading = document.getElementById('viewerLoading');
+            const overlay = document.getElementById('viewerOverlay');
+            const controls = document.getElementById('viewerControls');
+
+            viewer.addEventListener('load', () => {
+                loading.classList.remove('active');
+                viewer.classList.remove('hidden');
+                overlay.classList.remove('hidden');
+                controls.classList.remove('hidden');
+            });
+
+            viewer.addEventListener('error', (err) => {
+                console.error("Model viewer load error", err);
+                loading.classList.remove('active');
+                showToast("Erro ao renderizar o modelo 3D no navegador.");
+            });
+
+            // Toggle Animation Panel Overlay
+            const ctrlAnimate = document.getElementById('ctrlAnimate');
+            const activeModelAnimateBtn = document.getElementById('activeModelAnimateBtn');
+            const animationPanel = document.getElementById('animationPanel');
+            
+            const toggleAnimPanel = () => {
+                if (animationPanel.style.display === 'flex') {
+                    animationPanel.style.display = 'none';
+                } else {
+                    animationPanel.style.display = 'flex';
+                    document.getElementById('animPrompt').focus();
+                }
+            };
+
+            ctrlAnimate.addEventListener('click', toggleAnimPanel);
+            activeModelAnimateBtn.addEventListener('click', toggleAnimPanel);
+
+            document.getElementById('btnCancelAnim').addEventListener('click', () => {
+                animationPanel.style.display = 'none';
+            });
+
+            // Submit animation action
+            document.getElementById('btnSubmitAnim').addEventListener('click', async () => {
+                const prompt = document.getElementById('animPrompt').value.trim();
+                if (!prompt) {
+                    showToast("Por favor, informe o que a animação deve fazer.");
+                    return;
+                }
+                if (!activeModel) return;
+
+                const originalModelId = activeModel.id;
+                const originalTitle = activeModel.title;
+                animationPanel.style.display = 'none';
+
+                // Show progress UI in sidebar
+                const progressCard = document.getElementById('progressCard');
+                const progressTitle = document.getElementById('progressModelTitle');
+                const progressStatus = document.getElementById('progressStatusBadge');
+                const progressBar = document.getElementById('progressBar');
+                const progressDetail = document.getElementById('progressDetail');
+
+                progressCard.style.display = 'flex';
+                progressTitle.textContent = `${originalTitle} (Animação)`;
+                progressStatus.textContent = 'Esqueleto';
+                progressBar.style.width = '10%';
+                progressDetail.textContent = 'Iniciando o rigging automático (geração do esqueleto 3D)...';
+
+                try {
+                    const response = await fetch('/api/animate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            model_task_id: originalModelId,
+                            prompt: prompt,
+                            title: `${originalTitle} - ${prompt}`
+                        })
+                    });
+
+                    const result = await response.json();
+                    if (!response.ok || result.error) {
+                        throw new Error(result.error || "Erro ao iniciar rigging automático.");
+                    }
+
+                    // Reset anim input
+                    document.getElementById('animPrompt').value = '';
+
+                    // Start polling animation status
+                    pollAnimation(result.rig_task_id, result.animation_preset, result.title, originalModelId, null, prompt);
+
+                } catch (err) {
+                    console.error(err);
+                    showToast(err.message || "Erro ao iniciar animação.");
+                    progressCard.style.display = 'none';
+                }
+            });
+
+            // Rotation Control Toggle
+            const ctrlRotate = document.getElementById('ctrlRotate');
+            const rotateIcon = document.getElementById('rotateIcon');
+            
+            ctrlRotate.addEventListener('click', () => {
+                if (viewer.autoRotate) {
+                    viewer.removeAttribute('auto-rotate');
+                    // Render Play Icon in place of Pause
+                    rotateIcon.innerHTML = `<path d="M8 5v14l11-7z"/>`;
+                } else {
+                    viewer.setAttribute('auto-rotate', '');
+                    // Render Pause Icon
+                    rotateIcon.innerHTML = `<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>`;
+                }
+            });
+
+            // Camera Reset Control
+            document.getElementById('ctrlReset').addEventListener('click', () => {
+                viewer.cameraOrbit = 'unset';
+                viewer.cameraTarget = 'unset';
+                viewer.fieldOfView = 'unset';
+            });
+        }
+
+        // Handle model generation submission
+        async function handleGenerate(e, type) {
+            e.preventDefault();
+            
+            const btn = e.target.querySelector('.btn-generate');
+            const oldBtnText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'Enviando...';
+
+            const formData = new FormData();
+            let title = '';
+            
+            if (type === 'text') {
+                formData.append('type', 'text_to_model');
+                title = document.getElementById('textTitle').value.trim();
+                const prompt = document.getElementById('textPrompt').value;
+                formData.append('title', title);
+                formData.append('prompt', prompt);
+            } else if (type === 'image') {
+                formData.append('type', 'image_to_model');
+                title = document.getElementById('imageTitle').value.trim();
+                if (!selectedFile) {
+                    showToast("Por favor, selecione uma imagem de referência.");
+                    btn.disabled = false;
+                    btn.textContent = oldBtnText;
+                    return;
+                }
+                formData.append('title', title);
+                formData.append('image', selectedFile);
+            } else if (type === 'multiview') {
+                formData.append('type', 'multiview_to_model');
+                title = document.getElementById('multiviewTitle').value.trim();
+                
+                if (!multiviewFiles.front) {
+                    showToast("A imagem frontal (Frente) é obrigatória.");
+                    btn.disabled = false;
+                    btn.textContent = oldBtnText;
+                    return;
+                }
+                
+                let activeCount = 0;
+                for (const [side, file] of Object.entries(multiviewFiles)) {
+                    if (file) {
+                        activeCount++;
+                        formData.append(`image_${side}`, file);
+                    }
+                }
+                
+                if (activeCount < 2) {
+                    showToast("Envie a imagem da Frente + pelo menos uma outra lateral.");
+                    btn.disabled = false;
+                    btn.textContent = oldBtnText;
+                    return;
+                }
+                
+                formData.append('title', title);
+            }
+
+            // Show Progress UI
+            const progressCard = document.getElementById('progressCard');
+            const progressTitle = document.getElementById('progressModelTitle');
+            const progressStatus = document.getElementById('progressStatusBadge');
+            const progressBar = document.getElementById('progressBar');
+            const progressDetail = document.getElementById('progressDetail');
+
+            progressCard.style.display = 'flex';
+            progressTitle.textContent = title;
+            progressStatus.textContent = 'Enviando';
+            progressBar.style.width = '10%';
+            progressDetail.textContent = 'Processando dados de entrada no servidor...';
+
+            try {
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                if (!response.ok || result.error) {
+                    throw new Error(result.error || "Erro desconhecido ao iniciar geração.");
+                }
+
+                // Start polling
+                activeTaskId = result.task_id;
+                progressStatus.textContent = 'Fila';
+                progressBar.style.width = '25%';
+                progressDetail.textContent = 'Tarefa registrada. Aguardando processamento na Tripo API...';
+
+                let pollUrl = `/api/task/${result.task_id}?title=${encodeURIComponent(result.title)}&type=${result.type}`;
+                if (result.source_file) {
+                    pollUrl += `&source_file=${encodeURIComponent(result.source_file)}`;
+                }
+
+                startPolling(pollUrl, result.title);
+
+                // Clear form inputs
+                if (type === 'text') {
+                    document.getElementById('textForm').reset();
+                } else if (type === 'image') {
+                    document.getElementById('imageForm').reset();
+                    removeSelectedImage({ stopPropagation: () => {} });
+                } else if (type === 'multiview') {
+                    document.getElementById('multiviewForm').reset();
+                    ['front', 'back', 'left', 'right'].forEach(side => {
+                        removeMultiviewImage({ stopPropagation: () => {} }, side);
+                    });
+                }
+
+            } catch (err) {
+                console.error(err);
+                showToast(err.message || "Erro ao iniciar a geração do modelo.");
+                progressCard.style.display = 'none';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = oldBtnText;
+            }
+        }
+
+        // Poll task status API
+        function startPolling(url, modelTitle) {
+            if (pollingInterval) clearInterval(pollingInterval);
+
+            const progressStatus = document.getElementById('progressStatusBadge');
+            const progressBar = document.getElementById('progressBar');
+            const progressDetail = document.getElementById('progressDetail');
+
+            let pollAttempts = 0;
+
+            pollingInterval = setInterval(async () => {
+                pollAttempts++;
+                try {
+                    const response = await fetch(url);
+                    const data = await response.json();
+
+                    if (!response.ok || data.error) {
+                        throw new Error(data.error || "Erro na consulta de status.");
+                    }
+
+                    if (data.status === 'success') {
+                        // Finished successfully!
+                        clearInterval(pollingInterval);
+                        progressStatus.textContent = 'Concluído';
+                        progressStatus.style.background = 'rgba(16, 185, 129, 0.2)';
+                        progressStatus.style.color = '#a7f3d0';
+                        progressBar.style.width = '100%';
+                        progressDetail.textContent = 'Geração concluída! Baixando arquivos e salvando na biblioteca.';
+                        
+                        showToast(`Sucesso! "${modelTitle}" foi gerado e adicionado à biblioteca.`, false);
+                        
+                        setTimeout(() => {
+                            document.getElementById('progressCard').style.display = 'none';
+                        }, 5000);
+
+                        // Reload library and auto select the newly generated model
+                        loadLibrary(data.model.id);
+
+                    } else if (data.status === 'failed') {
+                        clearInterval(pollingInterval);
+                        progressStatus.textContent = 'Falhou';
+                        progressStatus.style.background = 'rgba(239, 68, 68, 0.2)';
+                        progressStatus.style.color = '#fca5a5';
+                        progressBar.style.width = '100%';
+                        progressDetail.textContent = `Erro: ${data.error}`;
+                        showToast(`Falha ao gerar o modelo: ${data.error}`);
+
+                    } else if (data.status === 'running') {
+                        progressStatus.textContent = 'Rodando';
+                        // Keep anim progress incrementing slightly
+                        const currentWidth = parseFloat(progressBar.style.width);
+                        if (currentWidth < 90) {
+                            progressBar.style.width = `${currentWidth + 5}%`;
+                        }
+                        progressDetail.textContent = 'A Inteligência Artificial está esculpindo o modelo 3D...';
+                    } else if (data.status === 'queued') {
+                        progressStatus.textContent = 'Fila';
+                        progressBar.style.width = '30%';
+                        progressDetail.textContent = 'Aguardando servidor Tripo liberar recursos...';
+                    }
+
+                } catch (err) {
+                    console.error("Polling error:", err);
+                    // Don't clear interval immediately to handle temporary networks dips, but fail after 5 consecutive errors
+                    if (pollAttempts > 30) {
+                        clearInterval(pollingInterval);
+                        progressStatus.textContent = 'Erro';
+                        progressDetail.textContent = 'Conexão interrompida com o servidor de consulta.';
+                        showToast("Perda de conexão ao consultar status da geração.");
+                    }
+                }
+            }, 6000); // Poll every 6 seconds
+        }
+
+        // Poll rigging and retargeting animation pipeline
+        function pollAnimation(rigTaskId, preset, title, originalId, retargetTaskId = null, prompt = '') {
+            const progressStatus = document.getElementById('progressStatusBadge');
+            const progressBar = document.getElementById('progressBar');
+            const progressDetail = document.getElementById('progressDetail');
+
+            let url = `/api/animate/status/${rigTaskId}?animation=${preset}&title=${encodeURIComponent(title)}&original_id=${originalId}&prompt=${encodeURIComponent(prompt)}`;
+            if (retargetTaskId) {
+                url += `&retarget_task_id=${retargetTaskId}`;
+            }
+
+            const animInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(url);
+                    const data = await response.json();
+
+                    if (!response.ok || data.error) {
+                        throw new Error(data.error || "Erro de status.");
+                    }
+
+                    if (data.status === 'success') {
+                        clearInterval(animInterval);
+                        progressStatus.textContent = 'Concluído';
+                        progressStatus.style.background = 'rgba(16, 185, 129, 0.2)';
+                        progressStatus.style.color = '#a7f3d0';
+                        progressBar.style.width = '100%';
+                        progressDetail.textContent = 'Animação concluída com sucesso!';
+                        
+                        showToast(`Sucesso! "${title}" foi criado e adicionado à biblioteca.`, false);
+                        setTimeout(() => {
+                            document.getElementById('progressCard').style.display = 'none';
+                        }, 5000);
+
+                        loadLibrary(data.model.id);
+
+                    } else if (data.status === 'failed') {
+                        clearInterval(animInterval);
+                        progressStatus.textContent = 'Falhou';
+                        progressStatus.style.background = 'rgba(239, 68, 68, 0.2)';
+                        progressStatus.style.color = '#fca5a5';
+                        progressBar.style.width = '100%';
+                        progressDetail.textContent = `Erro: ${data.error}`;
+                        showToast(`Falha na animação: ${data.error}`);
+
+                    } else if (data.status === 'rigging') {
+                        progressStatus.textContent = 'Esqueleto';
+                        const currentWidth = parseFloat(progressBar.style.width);
+                        if (currentWidth < 45) {
+                            progressBar.style.width = `${currentWidth + 5}%`;
+                        }
+                        progressDetail.textContent = 'A Inteligência Artificial está vinculando o esqueleto ao personagem...';
+
+                    } else if (data.status === 'retargeting') {
+                        progressStatus.textContent = 'Movimento';
+                        
+                        // If backend just triggered retargeting and returned the new ID, update poll URL
+                        if (data.retarget_task_id && data.retarget_task_id !== retargetTaskId) {
+                            clearInterval(animInterval);
+                            progressBar.style.width = '55%';
+                            progressDetail.textContent = 'Esqueleto pronto. Iniciando aplicação dos movimentos...';
+                            pollAnimation(rigTaskId, preset, title, originalId, data.retarget_task_id, prompt);
+                            return;
+                        }
+
+                        const currentWidth = parseFloat(progressBar.style.width);
+                        if (currentWidth < 90) {
+                            progressBar.style.width = `${currentWidth + 4}%`;
+                        }
+                        progressDetail.textContent = 'A Inteligência Artificial está calculando a animação de movimento...';
+                    }
+
+                } catch (err) {
+                    console.error("Animation poll error:", err);
+                }
+            }, 6000);
+        }
+
+        // Helper: Formatting utils
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        function formatDate(isoString) {
+            if (!isoString) return '';
+            try {
+                const date = new Date(isoString);
+                return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+            } catch (e) {
+                return '';
+            }
+        }
+    </script>
+</body>
+</html>
